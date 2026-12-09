@@ -14,7 +14,7 @@ const [username, setUsername] = useState("");
 const [password, setPassword] = useState("");
 const [loading, setLoading] = useState(false);
 const navigate = useNavigate();
-
+const [contact, setContact] = useState("");
 const handleRegister = async (e: React.FormEvent) => {
 e.preventDefault();
 setLoading(true);
@@ -27,7 +27,7 @@ const { data: authData, error: authError } = await supabase.auth.signUp({
   email: fakeEmail,
   password: password,
   options: {
-    data: { username: safeUsername },
+    data: { username: safeUsername, contact: contact, },
   },
 });
 
@@ -89,6 +89,19 @@ return (
             placeholder="Andrey" 
           />
         </div>
+
+<div>
+  <label className="text-sm font-medium text-foreground">Telegram (@username) или Телефон</label>
+  <input
+    type="text"
+    required
+    value={contact}
+    onChange={(e) => setContact(e.target.value)}
+    className="mt-1 block w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-foreground placeholder:text-muted-foreground focus:border-gold focus:outline-none"
+    placeholder="@username или +375 (29) XXX-XX-XX"
+  />
+</div>
+
         <div>
           <label className="text-sm font-medium text-foreground">Пароль</label>
           <input 
