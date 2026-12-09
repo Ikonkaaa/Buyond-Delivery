@@ -77,24 +77,9 @@ return (
 </div>
 
     <form className="mt-8 space-y-5" onSubmit={handleRegister}>
-
-<form className="mt-8 space-y-5" onSubmit={handleRegister}>
       <div className="space-y-4">
         <div>
-          <label className="text-sm font-medium text-foreground">Аккаунт telegram</label>
-          <input 
-            type="text" 
-            required 
-            value={username} 
-            onChange={(e) => setUsername(e.target.value)} 
-            className="mt-1 block w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-foreground focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold" 
-            placeholder="@username или номер" 
-          />
-        </div>
-
-      <div className="space-y-4">
-        <div>
-          <label className="text-sm font-medium text-foreground">Логин</label>
+          <label className="text-sm font-medium text-foreground">Andrey</label>
           <input 
             type="text" 
             required 
