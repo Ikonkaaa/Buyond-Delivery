@@ -17,7 +17,7 @@ description: string;
 status: string;
 created_at: string;
 image_urls: string[] | null;
-profiles?: { username: string };
+profiles?: { username: string; contact?: string };
 };
 
 type Profile = {
@@ -95,7 +95,7 @@ const photosMap: Record<string, string[]> = {};
       
       // Проверяем, что картинка реально есть (не null)
       if (p.image_url !== null && p.image_url !== undefined) {
-        photosMap[p.order_id].push(String(p.image_url));
+        photosMap[p.order_id]!.push(String(p.image_url));
       }
     });
   }
@@ -175,7 +175,7 @@ try {
   // 3. Обновляем интерфейс
   setOrderPhotos(prev => ({
     ...prev,
-    [orderId]: prev[orderId].filter(url => url !== photoUrl)
+    [orderId]: (prev[orderId] || []).filter(url => url !== photoUrl)
   }));
   toast.success("Фотоотчет удален");
 } catch (err: any) {
@@ -269,25 +269,20 @@ if (orderId) handlePhotoUpload(e, orderId);
           onClick={() => toggleUser(username)}
           className="w-full flex items-center justify-between p-4 text-left font-semibold text-foreground hover:bg-white/5 transition-colors focus:outline-none"
         >
-          <span className="flex items-center gap-2">
-            <User className="w-5 h-5 text-gold" />
-            <span className="text-lg">{username}</span>
-
-<div className="flex flex-col">
-  <div className="flex items-center gap-2">
-    <User className="w-5 h-5 text-gold" />
-    <span className="text-lg font-semibold">{username}</span>
-  </div>
-  {/* НОВОЕ: Вывод контакта */}
-  <span className="text-xs text-muted-foreground ml-7">
-    {userOrders[0]?.profiles?.contact || "Контакт не указан"}
-  </span>
-</div>
+          
+          <span className="flex flex-col items-start gap-1">
+                <span className="flex items-center gap-2">
+                  <User className="w-5 h-5 text-gold" />
+                  <span className="text-lg">{username}</span>
+                </span>
+                <span className="text-xs text-muted-foreground ml-7">
+                  {userOrders[0]?.profiles?.contact || "Контакт не указан"}
+                </span>
+              </span>
 
             <span className="text-xs text-muted-foreground font-normal bg-white/5 px-2 py-0.5 rounded-full">
             {userOrders.length} заказ(ов)
             </span>
-          </span>
           <ChevronDown className={`w-5 h-5 text-gold shrink-0 transition-transform duration-300 ${openUsers[username] ? "rotate-180" : ""}`} />
         </button>
 
@@ -343,11 +338,11 @@ if (orderId) handlePhotoUpload(e, orderId);
                   </div>
 
 {/* Вывод фотоотчетов */}
-{orderPhotos[order.id] && orderPhotos[order.id].length > 0 && (
+{(orderPhotos[order.id] || []).length > 0 && (
   <div className="mt-4">
     <span className="text-[11px] font-medium text-muted-foreground block mb-2">Загруженные фотоотчеты:</span>
     <div className="flex flex-wrap gap-2">
-      {orderPhotos[order.id].map((url, idx) => (
+      {(orderPhotos[order.id] || []).map((url, idx) => (
         <div key={idx} className="relative group rounded-lg overflow-hidden border border-border/50 w-16 h-16">
           <img 
             src={url} 
