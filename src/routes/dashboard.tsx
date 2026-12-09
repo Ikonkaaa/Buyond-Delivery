@@ -532,10 +532,9 @@ return (
         </div>
         <div className="w-px h-8 bg-border"></div>
         <div className="text-center px-2 sm:px-4">
-          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">В работе</p>
+          <p className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Доставлено</p>
           <p className="text-xl font-bold text-green-500">
-            {orders.filter(o => o.status !== 'Доставлен' && o.status !== 'Выполнен').length}
-          </p>
+{orders.filter(o => o.status === 'Доставлен').length}          </p>
         </div>
       </div>
 
