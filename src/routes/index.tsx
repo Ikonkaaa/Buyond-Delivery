@@ -9,9 +9,9 @@ import { DeliverySleigh, HeaderSanta, SantaHat, SparklingGift, WinterFooter } fr
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "ChinaBuyer — заказывайте товары из Китая легко" },
+      { title: "Buyond Delivery | Товары из Китая под ключ " },
       { name: "description", content: "Выкупим и доставим товары с Taobao, 1688, Poizon и Pinduoduo. Просто пришлите ссылку." },
-      { property: "og:title", content: "ChinaBuyer — товары из Китая без лишних хлопот" },
+      { property: "og:title", content: "Buyond Delivery — товары из Китая без лишних хлопот" },
       { property: "og:description", content: "Премиальный сервис выкупа и доставки товаров с Taobao, 1688, Poizon и Pinduoduo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

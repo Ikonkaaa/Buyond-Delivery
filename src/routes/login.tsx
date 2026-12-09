@@ -87,7 +87,7 @@ return (
             value={username} 
             onChange={(e) => setUsername(e.target.value)} 
             className="mt-1 block w-full rounded-xl border border-border bg-background/50 px-4 py-3 text-foreground focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold" 
-            placeholder="Ваш логин" 
+            placeholder="Ivan" 
           />
         </div>
         <div>
