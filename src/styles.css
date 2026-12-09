@@ -1,0 +1,380 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ChinaBuyer design system: carmine, matte gold, graphite and warm cream.
+ * All color values are semantic oklch tokens; components never define their own colors.
+ */
+@theme inline {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+  --color-glass: var(--glass);
+  --color-glass-border: var(--glass-border);
+  --color-gold: var(--gold);
+  --color-gold-strong: var(--gold-strong);
+  --color-primary-strong: var(--primary-strong);
+  --color-cream: var(--cream);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  color-scheme: light;
+  --radius: 1rem;
+  /* Warm cream ivory — the light theme's cozy, expensive base. */
+  --background: oklch(0.965 0.014 85);
+  /* Espresso charcoal */
+  --foreground: oklch(0.24 0.012 60);
+  --card: oklch(0.991 0.006 85);
+  --card-foreground: oklch(0.24 0.012 60);
+  --popover: oklch(0.991 0.006 85);
+  --popover-foreground: oklch(0.24 0.012 60);
+  /* #9B1B22 */
+  --primary: oklch(0.448337 0.162494 24.555);
+  /* #F5F5F5 */
+  --primary-foreground: oklch(0.970151 0 0);
+  --secondary: oklch(0.93 0.018 82);
+  --secondary-foreground: oklch(0.24 0.012 60);
+  --muted: oklch(0.93 0.018 82);
+  --muted-foreground: oklch(0.5 0.03 70);
+  --accent: oklch(0.766528 0.138677 91.059 / 14%);
+  --accent-foreground: oklch(0.24 0.012 60);
+  --destructive: oklch(0.448337 0.162494 24.555);
+  --destructive-foreground: oklch(0.970151 0 0);
+  /* Matte gold #D4AF37, used sparingly. */
+  --gold: oklch(0.766528 0.138677 91.059);
+  /* Text-safe shades of the same carmine and gold hues. */
+  --primary-strong: oklch(0.448337 0.162494 24.555);
+  --gold-strong: oklch(0.52 0.115 78);
+  /* Cream white used for the platform names on carmine. */
+  --cream: oklch(0.965 0.014 85);
+  --border: oklch(0.72 0.09 85 / 30%);
+  --input: oklch(0.72 0.09 85 / 42%);
+  --ring: oklch(0.72 0.09 85);
+  --glass: oklch(0.991 0.006 85 / 72%);
+  --glass-border: oklch(0.72 0.09 85 / 32%);
+  --glow: oklch(0.448337 0.162494 24.555 / 10%);
+  --gold-glow: oklch(0.766528 0.138677 91.059 / 16%);
+  --shadow-card: 0 18px 42px -30px oklch(0.35 0.05 60 / 34%);
+  --shadow-button: 0 12px 26px -18px oklch(0.448337 0.162494 24.555 / 70%);
+}
+
+.dark {
+  color-scheme: dark;
+  /* #121212 */
+  --background: oklch(0.182204 0 0);
+  /* #F5F5F5 */
+  --foreground: oklch(0.970151 0 0);
+  /* #1E1E1E */
+  --card: oklch(0.235031 0 0);
+  --card-foreground: oklch(0.970151 0 0);
+  --popover: oklch(0.235031 0 0);
+  --popover-foreground: oklch(0.970151 0 0);
+  --primary: oklch(0.448337 0.162494 24.555);
+  --primary-foreground: oklch(0.970151 0 0);
+  --secondary: oklch(0.27 0 0);
+  --secondary-foreground: oklch(0.970151 0 0);
+  --muted: oklch(0.235031 0 0);
+  --muted-foreground: oklch(0.72 0 0);
+  --accent: oklch(0.766528 0.138677 91.059 / 12%);
+  --accent-foreground: oklch(0.970151 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.970151 0 0);
+  --gold: oklch(0.766528 0.138677 91.059);
+  --primary-strong: oklch(0.63 0.185 24);
+  --gold-strong: oklch(0.8 0.115 91);
+  --cream: oklch(0.965 0.014 85);
+  --border: oklch(0.766528 0.138677 91.059 / 20%);
+  --input: oklch(0.766528 0.138677 91.059 / 30%);
+  --ring: oklch(0.766528 0.138677 91.059);
+  --glass: oklch(0.235031 0 0 / 82%);
+  --glass-border: oklch(0.766528 0.138677 91.059 / 24%);
+  --glow: oklch(0.448337 0.162494 24.555 / 20%);
+  --gold-glow: oklch(0.766528 0.138677 91.059 / 10%);
+  --shadow-card: 0 22px 46px -30px oklch(0 0 0 / 70%);
+  --shadow-button: 0 12px 28px -18px oklch(0.448337 0.162494 24.555 / 80%);
+}
+
+:root {
+  --snowflake: oklch(0.52 0.03 85 / 48%);
+}
+
+.dark {
+  --snowflake: oklch(0.965 0.014 85 / 60%);
+}
+
+/* Decoration-only seasonal layer: never override base colors or surfaces. */
+.new-year-only {
+  display: none;
+}
+
+.theme-new-year .new-year-only {
+  display: block;
+}
+
+.santa-hat {
+  position: absolute;
+  pointer-events: none;
+  transform: rotate(-18deg);
+}
+.logo-hat {
+  width: 28px;
+  height: 21px;
+  left: -9px;
+  top: -13px;
+}
+.heading-hat {
+  width: 49px;
+  height: 37px;
+  left: -16px;
+  top: -19px;
+}
+.header-santa {
+  position: absolute;
+  width: 36px;
+  height: 54px;
+  left: calc(100% + 17px);
+  bottom: -17px;
+  pointer-events: none;
+}
+.delivery-sleigh {
+  position: absolute;
+  top: 12px;
+  right: 0;
+  width: min(440px, 100%);
+  height: 112px;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.sparkling-gift {
+  position: absolute;
+  top: 12px;
+  right: 47px;
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  outline-offset: 2px;
+}
+.sparkling-gift:focus-visible {
+  outline: 1px solid var(--gold);
+}
+.sparkling-gift svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gift-spark {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.sparkling-gift:is(:hover, :focus-visible) .gift-spark {
+  animation: gift-sparkle 1.4s ease-out infinite;
+}
+.sparkling-gift .spark-two { animation-delay: 0.18s; }
+.sparkling-gift .spark-three { animation-delay: 0.35s; }
+.sparkling-gift .spark-four { animation-delay: 0.5s; }
+.winter-footer {
+  position: relative;
+  padding: 0 24px 28px;
+  margin-top: -44px;
+  opacity: 0.8;
+  pointer-events: none;
+}
+@keyframes gift-sparkle {
+  0% { opacity: 0; transform: translateY(10px) scale(0.35); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-17px) scale(1.1) rotate(20deg); }
+}
+@media (max-width: 639px) {
+  .delivery-sleigh {
+    top: 8px;
+    height: 76px;
+    width: min(320px, 100%);
+  }
+  .heading-hat {
+    width: 37px;
+    height: 28px;
+    left: -12px;
+    top: -16px;
+  }
+  .header-santa {
+    width: 28px;
+    height: 42px;
+    left: calc(100% + 9px);
+    bottom: -11px;
+  }
+}
+
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -8vh;
+  left: var(--flake-x);
+  color: var(--snowflake);
+  font-size: var(--flake-size);
+  line-height: 1;
+  opacity: 0;
+  animation: snowfall var(--flake-duration) linear var(--flake-delay) infinite;
+  will-change: transform, opacity;
+}
+
+.card-snowflake {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--gold);
+  opacity: 0.65;
+}
+
+.garland {
+  position: absolute;
+  right: 7%;
+  bottom: -0.8rem;
+  left: 7%;
+  height: 1.25rem;
+  pointer-events: none;
+}
+
+.garland::before {
+  position: absolute;
+  inset: 0;
+  border-top: 1px solid var(--gold);
+  border-radius: 50%;
+  content: "";
+  opacity: 0.5;
+}
+
+.garland-light {
+  position: absolute;
+  top: var(--light-y);
+  left: var(--light-x);
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 9999px;
+  color: var(--gold);
+  background: currentColor;
+  box-shadow: 0 0 0.6rem currentColor;
+  animation: garland-twinkle 2.8s ease-in-out var(--light-delay) infinite;
+}
+
+.garland-light:nth-child(even) {
+  color: var(--primary-strong);
+}
+
+@keyframes snowfall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8vh, 0) rotate(0deg);
+  }
+  12% {
+    opacity: var(--flake-opacity);
+  }
+  85% {
+    opacity: var(--flake-opacity);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--flake-drift), 115vh, 0) rotate(180deg);
+  }
+}
+
+@keyframes garland-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-new-year .snowfall {
+    display: none;
+  }
+
+  .garland-light {
+    animation: none;
+  }
+
+  .sparkling-gift:is(:hover, :focus-visible) .gift-spark {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
