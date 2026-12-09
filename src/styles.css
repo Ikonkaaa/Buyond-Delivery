@@ -12,7 +12,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * ChinaBuyer design system: carmine, matte gold, graphite and warm cream.
+ * Buyond Delivery design system: carmine, matte gold, graphite and warm cream.
  * All color values are semantic oklch tokens; components never define their own colors.
  */
 @theme inline {

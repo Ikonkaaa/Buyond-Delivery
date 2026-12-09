@@ -83,10 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "ChinaBuyer — товары из Китая" },
+      { title: "Buyond Delivery | Товары из Китая под ключ" },
       { name: "description", content: "Выкуп и доставка товаров с Taobao, 1688, Poizon и Pinduoduo" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "ChinaBuyer" },
+      { property: "og:title", content: "Buyond Delivery" },
       { property: "og:description", content: "Выкуп и доставка товаров с Taobao, 1688, Poizon и Pinduoduo" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
