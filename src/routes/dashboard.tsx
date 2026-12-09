@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Trash2, Package, Info, HelpCircle, MessageCircle, Search, ClipboardList, Wallet, Truck, ImagePlus, ChevronDown, Calendar, X, Edit, LayoutDashboard} from "lucide-react";
+import { Camera, User, LogOut, Trash2, Package, Info, HelpCircle, MessageCircle, Search, ClipboardList, Wallet, Truck, ImagePlus, ChevronDown, Calendar, X, Edit, LayoutDashboard, Clock, CheckCircle2} from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
 component: DashboardPage,
@@ -24,6 +24,9 @@ const [username, setUsername] = useState<string>("");
 const [userId, setUserId] = useState<string>("");
 const [shortId, setShortId] = useState<string>("");
 const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+// Стейты для Telegram
+  const [telegramCode, setTelegramCode] = useState<string | null>(null);
+  const [isTelegramLinked, setIsTelegramLinked] = useState(false);
 
 const [loading, setLoading] = useState(true);
 const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -31,6 +34,12 @@ const [uploadingAvatar, setUploadingAvatar] = useState(false);
 const [activeTab, setActiveTab] = useState("orders");
 const [openFaq, setOpenFaq] = useState<number | null>(null);
 const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
+
+// НОВЫЕ СТЕЙТЫ ДЛЯ ИСТОРИИ И ФОТО
+  const [selectedHistoryOrder, setSelectedHistoryOrder] = useState<Order | null>(null);
+  const [historyData, setHistoryData] = useState<any[]>([]);
+  const [selectedReportOrder, setSelectedReportOrder] = useState<Order | null>(null);
+  const [reportPhotos, setReportPhotos] = useState<string[]>([]);
 
 // Стейты для формы заказа
 const [productLink, setProductLink] = useState("");
@@ -77,6 +86,12 @@ const { data: { user } } = await supabase.auth.getUser();
     setOrders(ordersData);
   }
   
+// Проверяем, привязан ли телеграм
+  const { data: profileData } = await supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).single();
+  if (profileData?.telegram_chat_id) {
+    setIsTelegramLinked(true);
+  }
+
   setLoading(false);
 };
 
@@ -87,6 +102,20 @@ const handleLogout = async () => {
 await supabase.auth.signOut();
 navigate({ to: "/" });
 };
+
+// Загрузка истории для клиента
+  const fetchHistory = async (orderId: string, order: Order) => {
+    const { data } = await supabase.from("order_statuses").select("*").eq("order_id", orderId).order("created_at", { ascending: true });
+    setHistoryData(data || []);
+    setSelectedHistoryOrder(order);
+  };
+
+  // Загрузка фотоотчета для клиента
+  const fetchReport = async (orderId: string, order: Order) => {
+    const { data } = await supabase.from("order_photos").select("image_url").eq("order_id", orderId);
+    setReportPhotos(data?.map(p => p.image_url) || []);
+    setSelectedReportOrder(order);
+  };
 
 const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
 const file = e.target.files?.[0];
@@ -489,15 +518,42 @@ return (
               ID: <span className="text-gold font-semibold">{shortId}</span>
             </p>
             
-            {/* КНОПКА ПАНЕЛИ УПРАВЛЕНИЯ (только для nikon) */}
-            {username === 'nikon' && (
-              <Link to="/admin">
-                <Button className="rounded-full bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:text-red-300 gap-2 h-8 text-xs px-4">
-                  <LayoutDashboard className="w-3.5 h-3.5" />
-                  Панель управления
-                </Button>
-              </Link>
+            {/* ... выше идет вывод имени и ID ... */}
+
+        {/* Если это АДМИН (nikon) - показываем Панель управления */}
+        {username === 'nikon' && (
+          <Link to="/admin">
+            <Button className="rounded-full bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 hover:text-red-300 gap-2 h-8 text-xs px-4">
+              <LayoutDashboard className="w-3.5 h-3.5" />
+              Панель управления
+            </Button>
+          </Link>
+        )}
+
+        {/* Если это ОБЫЧНЫЙ ЮЗЕР - показываем кнопку Telegram */}
+        {username !== 'nikon' && (
+          <div className="mt-1">
+            {isTelegramLinked ? (
+              <span className="inline-flex items-center gap-1.5 text-xs text-green-500 bg-green-500/10 px-3 py-1.5 rounded-full border border-green-500/20">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Telegram привязан
+              </span>
+            ) : (
+              <Button onClick={async () => {
+                  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+                  setTelegramCode(code);
+                  const { data: { user } } = await supabase.auth.getUser();
+                  if (user) {
+                    await supabase.from("profiles").update({ telegram_code: code }).eq("id", user.id);
+                  }
+                }} 
+                className="rounded-full bg-[#2AABEE]/10 text-[#2AABEE] border border-[#2AABEE]/20 hover:bg-[#2AABEE]/20 hover:text-[#2AABEE] gap-2 h-8 text-xs px-4"
+              >
+                <MessageCircle className="w-3.5 h-3.5" /> Привязать Telegram
+              </Button>
             )}
+          </div>
+        )}
+
           </div>
 
 
@@ -673,7 +729,8 @@ return (
                           
                           <a href={order.product_link} target="_blank" rel="noreferrer" className="text-gold hover:underline text-xs block truncate mb-2 bg-gold/5 border border-gold/20 rounded-md px-2 py-1">{order.product_link}</a>
                           <p className="text-xs text-foreground whitespace-pre-wrap mb-3">{order.description}</p>
-                          
+
+
                           {/* ГАЛЕРЕЯ ФОТО */}
                           {order.image_urls && order.image_urls.length > 0 && (
                             <div className="flex gap-2 overflow-x-auto pb-2">
@@ -700,6 +757,17 @@ return (
                               <img src={order.image_url} alt="Скриншот" className="w-full h-full object-cover transition-transform group-hover:scale-110" />
                             </div>
                           )}
+
+{/* НОВОЕ: Кнопки для клиента */}
+      <div className="flex gap-2 mt-3">
+        <Button onClick={() => fetchHistory(order.id, order)} variant="outline" size="sm" className="text-xs gap-1 h-7 px-3 bg-background/50">
+          <Clock className="w-3 h-3" /> История
+        </Button>
+        <Button onClick={() => fetchReport(order.id, order)} variant="outline" size="sm" className="text-xs gap-1 h-7 px-3 bg-background/50">
+          <ImagePlus className="w-3 h-3" /> Фотоотчет
+        </Button>
+      </div>
+
                         </div>
                       ))}
                     </div>
@@ -773,6 +841,22 @@ return (
               </div>
             )
           },
+
+          { 
+            q: "С какими площадками и приложениями вы работаете?", 
+            a: (
+              <div className="space-y-4">
+                <p>Мы работаем с ключевыми платформами Китая, которые позволяют находить товары напрямую у производителей и поставщиков. Вот основные из них:</p>
+                <div className="space-y-3 pl-2">
+                  <p><strong className="text-foreground">1. Taobao (淘宝)</strong> Крупнейший маркетплейс Китая (входит в Alibaba Group). Здесь можно найти практически всё: от одежды и электроники до товаров для дома. Отлично подходит для поиска образцов, трендовых товаров и мелких партий для тестирования. Интерфейс на китайском, но есть встроенные инструменты перевода и оплата международными картами.</p> 
+                  <p><strong className="text-foreground">2. Pinduoduo (拼多多)</strong> Один из самых дешёвых маркетплейсов Китая, работающий по модели коллективных покупок. Цены здесь ниже, чем на Taobao, потому что площадка работает напрямую с фабриками и небольшими производителями. Идеально подходит для предпринимателей, которые закупают товары большими партиями.</p>
+                  <p><strong className="text-foreground">3. 1688.com</strong> Крупнейшая оптовая B2B-платформа Китая (тоже часть Alibaba Group). Здесь продают реальные производители и фабрики, поэтому цены на товары минимальные. Лучший выбор для крупных оптовых закупок и поиска прямых поставщиков. Работа с площадкой обычно требует посредника из-за китайского языка и внутренней логистики.</p>
+                  <p><strong className="text-foreground">3. Poizon (得物)</strong>Специализированный маркетплейс оригинальных брендовых товаров: кроссовки, одежда, аксессуары, сумки, игрушки (например, Labubu). Главная фишка — многоступенчатая проверка подлинности: каждый товар проходит через ИИ и экспертов, прежде чем отправиться покупателю. Идеально для тех, кому нужны оригинальные брендовые вещи, а не реплики.</p>              
+                </div>
+              </div>
+            )
+          },
+
           { q: "Можно ли заказать несколько товаров?", a: "Да, конечно! Вы можете добавить сколько угодно заказов через форму. Мы объединим их в одну посылку, чтобы сэкономить на доставке. Ограничений по весу нет." }
         ] as { q: string; a: React.ReactNode }[]).map((faq, index) => (
           <div key={index} className="rounded-2xl border border-white/5 bg-white/5 overflow-hidden transition-all duration-300">
@@ -823,6 +907,79 @@ return (
         className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       />
+    </div>
+  )}
+
+{/* МОДАЛКА ИСТОРИИ ДЛЯ КЛИЕНТА */}
+{selectedHistoryOrder && (
+<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setSelectedHistoryOrder(null)}>
+<div className="bg-background border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+<button className="absolute top-4 right-4 text-muted-foreground hover:text-foreground" onClick={() => setSelectedHistoryOrder(null)}>
+<X className="w-5 h-5" />
+</button>
+<h3 className="text-xl font-semibold mb-4 text-foreground">История заказа</h3>
+<div className="space-y-4">
+{historyData.length === 0 ? (
+<p className="text-sm text-muted-foreground">История пока пуста.</p>
+) : (
+historyData.map((s, i) => (
+<div key={s.id} className="flex gap-3 items-start">
+<div className="w-2 h-2 mt-1.5 rounded-full bg-gold shrink-0"></div>
+<div>
+<p className="text-sm font-medium text-foreground">{s.status}</p>
+<p className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString("ru-RU")}</p>
+</div>
+</div>
+))
+)}
+</div>
+</div>
+</div>
+)}
+
+  {/* МОДАЛКА ФОТООТЧЕТА ДЛЯ КЛИЕНТА */}
+  {selectedReportOrder && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" onClick={() => setSelectedReportOrder(null)}>
+      <div className="bg-background border border-border rounded-2xl p-6 max-w-2xl w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+        <button className="absolute top-4 right-4 text-muted-foreground hover:text-foreground z-10" onClick={() => setSelectedReportOrder(null)}>
+          <X className="w-5 h-5" />
+        </button>
+        <h3 className="text-xl font-semibold mb-4 text-foreground">Фотоотчет со склада</h3>
+        {reportPhotos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Администратор еще не загрузил фотоотчет.</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto">
+            {reportPhotos.map((url, i) => (
+              <div key={i} className="rounded-xl overflow-hidden border border-border/50 aspect-square">
+                <img src={url} alt="Фотоотчет" className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" onClick={() => setSelectedImage(url)} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )}
+
+{/* МОДАЛКА ПРИВЯЗКИ TELEGRAM */}
+{telegramCode && (
+<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setTelegramCode(null)}>
+<div className="bg-background border border-border rounded-2xl p-6 max-w-sm w-full shadow-2xl relative text-center" onClick={e => e.stopPropagation()}>
+<button className="absolute top-4 right-4 text-muted-foreground hover:text-foreground" onClick={() => setTelegramCode(null)}>
+<X className="w-5 h-5" />
+</button>
+<h3 className="text-xl font-semibold mb-2 text-foreground">Привязка Telegram</h3>
+<p className="text-sm text-muted-foreground mb-4">Нажмите кнопку ниже, чтобы перейти в бота, и отправьте ему этот код:</p>
+
+        <div className="bg-secondary/50 border border-border rounded-xl py-3 mb-6">
+          <span className="text-3xl font-mono font-bold tracking-widest text-gold">{telegramCode}</span>
+        </div>
+
+        <a href={`https://t.me/Buyond_Delivery_Bot?start=${telegramCode}`} target="_blank" rel="noreferrer">
+          <Button className="w-full bg-[#2AABEE] hover:bg-[#229ED9] text-white rounded-full gap-2">
+            <MessageCircle className="w-4 h-4" /> Открыть бота
+          </Button>
+        </a>
+      </div>
     </div>
   )}
 

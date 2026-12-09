@@ -1,9 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { ArrowLeft, Package, Search, User, ShieldAlert, ChevronDown, Calendar } from "lucide-react";
+import { ArrowLeft, Package, Search, User, ShieldAlert, ChevronDown, Calendar, ImagePlus, Clock, X } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
 component: AdminPage,
@@ -35,6 +35,12 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
 const [openUsers, setOpenUsers] = useState<Record<string, boolean>>({});
 const navigate = useNavigate();
 
+// Стейты для истории и фотоотчетов
+const [selectedOrderHistory, setSelectedOrderHistory] = useState<{ orderId: string, statuses: any[] } | null>(null);
+const [uploadingPhotoId, setUploadingPhotoId] = useState<string | null>(null);
+const fileInputRef = useRef<HTMLInputElement>(null);
+const [orderPhotos, setOrderPhotos] = useState<Record<string, string[]>>({});
+
 useEffect(() => {
 const checkAdminAndFetchData = async () => {
 const { data: { user } } = await supabase.auth.getUser();
@@ -54,29 +60,19 @@ const { data: { user } } = await supabase.auth.getUser();
   
   setIsAdmin(true);
 
-  // 1. Загружаем ВСЕ заказы
   const { data: ordersData, error: ordersError } = await supabase
     .from("orders")
     .select("*")
     .order("created_at", { ascending: false });
 
   if (ordersError) {
-    console.error("Ошибка загрузки заказов:", ordersError);
     toast.error("Ошибка загрузки заказов", { description: ordersError.message });
     setLoading(false);
     return;
   }
 
-  // 2. Загружаем ВСЕ профили (чтобы взять логины)
-  const { data: profilesData, error: profilesError } = await supabase
-    .from("profiles")
-    .select("id, username");
+  const { data: profilesData } = await supabase.from("profiles").select("id, username");
 
-  if (profilesError) {
-    console.error("Ошибка загрузки профилей:", profilesError);
-  }
-
-  // 3. Объединяем их вручную в коде
   const profilesMap = new Map<string, string>();
   if (profilesData) {
     profilesData.forEach((p: Profile) => profilesMap.set(p.id, p.username));
@@ -87,6 +83,23 @@ const { data: { user } } = await supabase.auth.getUser();
     profiles: { username: profilesMap.get(order.user_id) || "Неизвестный" }
   }));
 
+// Загружаем фотоотчеты
+const { data: photosData } = await supabase.from("order_photos").select("*");
+const photosMap: Record<string, string[]> = {};
+
+  if (photosData) {
+    photosData.forEach((p: any) => {
+      if (!photosMap[p.order_id]) photosMap[p.order_id] = [];
+      
+      // Проверяем, что картинка реально есть (не null)
+      if (p.image_url !== null && p.image_url !== undefined) {
+        photosMap[p.order_id].push(String(p.image_url));
+      }
+    });
+  }
+  
+  setOrderPhotos(photosMap);
+
   setOrders(mergedOrders);
   setLoading(false);
 };
@@ -94,6 +107,7 @@ const { data: { user } } = await supabase.auth.getUser();
 checkAdminAndFetchData();
 }, [navigate]);
 
+// Изменение статуса + запись в историю
 const handleStatusChange = async (orderId: string, newStatus: string) => {
 setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
 
@@ -104,32 +118,100 @@ const { error } = await supabase
 
 if (error) {
   toast.error("Ошибка обновления статуса", { description: error.message });
-  window.location.reload();
 } else {
-  toast.success(`Статус изменен на "${newStatus}"`);
+  // Записываем в историю
+  const { error: historyError } = await supabase.from("order_statuses").insert([{ order_id: orderId, status: newStatus }]);
+  if (historyError) {
+    toast.error("Статус изменен, но история не записалась", { description: historyError.message });
+  } else {
+    toast.success(`Статус изменен на "${newStatus}"`);
+  }
 }
+};
+
+// Загрузка фотоотчета
+const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>, orderId: string) => {
+const file = e.target.files?.[0];
+if (!file) return;
+
+setUploadingPhotoId(orderId);
+try {
+  const fileExt = file.name.split('.').pop();
+  const fileName = `report-${orderId}-${Date.now()}.${fileExt}`;
+  
+  const { error: uploadError } = await supabase.storage.from('screenshots').upload(fileName, file);
+  if (uploadError) throw uploadError;
+
+  const { data: publicUrlData } = supabase.storage.from('screenshots').getPublicUrl(fileName);
+  
+  const { error: dbError } = await supabase.from("order_photos").insert([{ order_id: orderId, image_url: publicUrlData.publicUrl }]);
+  if (dbError) throw dbError;
+
+  toast.success("Фотоотчет загружен!");
+  } catch (err: any) {
+  toast.error("Ошибка загрузки фото", { description: err.message });
+} finally {
+  setUploadingPhotoId(null);
+}
+};
+
+// Удаление фотоотчета
+const handleDeleteReportPhoto = async (orderId: string, photoUrl: string) => {
+if (!window.confirm("Удалить это фото из отчета?")) return;
+
+try {
+  // 1. Удаляем из базы
+  const { error: dbError } = await supabase.from("order_photos").delete().eq("order_id", orderId).eq("image_url", photoUrl);
+  if (dbError) throw dbError;
+
+  // 2. Удаляем из хранилища (Storage)
+  const fileName = photoUrl.split('/').pop();
+  if (fileName) {
+    await supabase.storage.from('screenshots').remove([fileName]);
+  }
+
+  // 3. Обновляем интерфейс
+  setOrderPhotos(prev => ({
+    ...prev,
+    [orderId]: prev[orderId].filter(url => url !== photoUrl)
+  }));
+  toast.success("Фотоотчет удален");
+} catch (err: any) {
+  toast.error("Ошибка удаления", { description: err.message });
+}
+};
+
+// Функция просмотра истории
+const openHistory = async (orderId: string) => {
+const { data, error } = await supabase
+.from("order_statuses")
+.select("*")
+.eq("order_id", orderId)
+.order("created_at", { ascending: true });
+
+if (error) {
+  toast.error("Ошибка загрузки истории");
+  return;
+}
+setSelectedOrderHistory({ orderId, statuses: data });
 };
 
 const toggleUser = (username: string) => {
 setOpenUsers(prev => ({ ...prev, [username]: !prev[username] }));
 };
 
-if (loading) {
-return <div className="flex h-screen items-center justify-center text-foreground text-xl">Загрузка...</div>;
-}
+if (loading) return <div className="flex h-screen items-center justify-center text-foreground text-xl">Загрузка...</div>;
 
 if (!isAdmin) {
 return (
 <div className="flex h-[calc(100vh-80px)] flex-col items-center justify-center text-center px-4">
 <ShieldAlert className="w-20 h-20 text-red-500 mb-4" />
 <h1 className="text-3xl font-bold text-foreground mb-2">Доступ запрещен</h1>
-<p className="text-muted-foreground mb-6">У вас нет прав администратора.</p>
 <Button onClick={() => navigate({ to: "/dashboard" })}>Вернуться в кабинет</Button>
 </div>
 );
 }
 
-// ГРУППИРОВКА ЗАКАЗОВ ПО ПОЛЬЗОВАТЕЛЯМ
 const groupedByUser = orders.reduce((acc, order) => {
 const uname = order.profiles?.username || "Неизвестный";
 if (!acc[uname]) acc[uname] = [];
@@ -139,8 +221,12 @@ return acc;
 
 return (
 <div className="container mx-auto px-4 sm:px-6 py-8 max-w-6xl">
+<input type="file" accept="image/*" ref={fileInputRef} className="hidden" onChange={(e) => {
+const orderId = uploadingPhotoId;
+if (orderId) handlePhotoUpload(e, orderId);
+}} />
 
-  {/* Шапка админки */}<div className="flex items-center justify-between mb-8 pb-4 border-b border-border">
+  <div className="flex items-center justify-between mb-8 pb-4 border-b border-border">
     <div className="flex items-center gap-3">
       <div className="w-10 h-10 rounded-xl bg-gold/10 flex items-center justify-center border border-gold/20">
         <Package className="w-5 h-5 text-gold" />
@@ -155,7 +241,6 @@ return (
     </Button>
   </div>
 
-  {/* Статистика */}
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
     <div className="bg-glass border border-border rounded-2xl p-4">
       <p className="text-xs text-muted-foreground mb-1">Всего заказов</p>
@@ -175,11 +260,9 @@ return (
     </div>
   </div>
 
-  {/* СПИСОК ПОЛЬЗОВАТЕЛЕЙ */}
   <div className="space-y-4">
     {Object.entries(groupedByUser).map(([username, userOrders]) => (
       <div key={username} className="rounded-2xl border border-border bg-glass overflow-hidden transition-all duration-300">
-        
         <button
           onClick={() => toggleUser(username)}
           className="w-full flex items-center justify-between p-4 text-left font-semibold text-foreground hover:bg-white/5 transition-colors focus:outline-none"
@@ -188,7 +271,7 @@ return (
             <User className="w-5 h-5 text-gold" />
             <span className="text-lg">{username}</span>
             <span className="text-xs text-muted-foreground font-normal bg-white/5 px-2 py-0.5 rounded-full">
-              {userOrders.length} заказ(ов)
+            {userOrders.length} заказ(ов)
             </span>
           </span>
           <ChevronDown className={`w-5 h-5 text-gold shrink-0 transition-transform duration-300 ${openUsers[username] ? "rotate-180" : ""}`} />
@@ -209,7 +292,8 @@ return (
                           onClick={() => setSelectedImage(url)}
                           className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-border/50 cursor-pointer group relative"
                         >
-                          <img src={url} alt="Скриншот" className="w-full h-full object-cover group-hover:scale-110 transition-transform" /><div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                          <img src={url} alt="Скриншот" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                             <Search className="w-5 h-5 text-white" />
                           </div>
                         </div>
@@ -233,14 +317,50 @@ return (
                       {order.product_link}
                     </a>
                     <p className="text-sm text-foreground whitespace-pre-wrap">{order.description}</p>
+                    
+                    <div className="flex gap-2 mt-4">
+                      <Button onClick={() => { setUploadingPhotoId(order.id); fileInputRef.current?.click(); }} variant="outline" size="sm" className="text-xs gap-1 h-8">
+                        <ImagePlus className="w-3 h-3" /> {uploadingPhotoId === order.id ? "Загрузка..." : "Фотоотчет"}
+                      </Button>
+                      <Button onClick={() => openHistory(order.id)} variant="outline" size="sm" className="text-xs gap-1 h-8">
+                        <Clock className="w-3 h-3" /> История
+                      </Button>
+                    </div>
                   </div>
+
+{/* Вывод фотоотчетов */}
+{orderPhotos[order.id] && orderPhotos[order.id].length > 0 && (
+  <div className="mt-4">
+    <span className="text-[11px] font-medium text-muted-foreground block mb-2">Загруженные фотоотчеты:</span>
+    <div className="flex flex-wrap gap-2">
+      {orderPhotos[order.id].map((url, idx) => (
+        <div key={idx} className="relative group rounded-lg overflow-hidden border border-border/50 w-16 h-16">
+          <img 
+            src={url} 
+            alt="Фотоотчет" 
+            className="w-full h-full object-cover cursor-pointer" 
+            onClick={() => setSelectedImage(url)} 
+          />
+          <button 
+            onClick={() => handleDeleteReportPhoto(order.id, url)}
+            className="absolute top-1 right-1 bg-red-500/80 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+            title="Удалить фото"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      ))}
+    </div>
+  </div>
+)}
 
                   <div className="w-full md:w-56 shrink-0 flex flex-col justify-center border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-6">
                     <label className="text-xs font-medium text-muted-foreground mb-2">Статус заказа</label>
                     <select
                       value={order.status}
                       onChange={(e) => handleStatusChange(order.id, e.target.value)}
-                      className={`w-full rounded-xl border px-3 py-2.5 text-sm font-medium focus:outline-none transition-colors appearance-none cursor-pointer ${
+                      className={`w-full rounded-xl border px-3 py-2.
+                        5 text-sm font-medium focus:outline-none transition-colors appearance-none cursor-pointer ${
                         order.status === 'Новый' ? 'bg-blue-500/10 text-blue-400 border-blue-500/30' :
                         order.status === 'Доставлен' ? 'bg-green-500/10 text-green-500 border-green-500/30' :
                         'bg-gold/10 text-gold border-gold/30'
@@ -263,24 +383,38 @@ return (
     ))}
   </div>
 
-  {/* МОДАЛЬНОЕ ОКНО ДЛЯ ПРОСМОТРА ФОТО */}
+  {/* МОДАЛКА ДЛЯ ПРОСМОТРА ИСТОРИИ */}
+  {selectedOrderHistory && (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setSelectedOrderHistory(null)}>
+      <div className="bg-background border border-border rounded-2xl p-6 max-w-md w-full shadow-2xl relative" onClick={e => e.stopPropagation()}>
+        <button className="absolute top-4 right-4 text-muted-foreground hover:text-foreground" onClick={() => setSelectedOrderHistory(null)}>
+          <X className="w-5 h-5" />
+        </button>
+        <h3 className="text-xl font-semibold mb-4 text-foreground">История статусов</h3>
+        <div className="space-y-4">
+          {selectedOrderHistory.statuses.length === 0 ? (
+            <p className="text-sm text-muted-foreground">История пока пуста. (Возможно, статус менялся до создания таблицы истории)</p>
+          ) : (
+            selectedOrderHistory.statuses.map((s, i) => (
+              <div key={s.id} className="flex gap-3 items-start">
+                <div className="w-2 h-2 mt-1.5 rounded-full bg-gold shrink-0"></div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">{s.status}</p>
+                  <p className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString("ru-RU")}</p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </div>
+  )}
+
+  {/* МОДАЛКА ДЛЯ ПРОСМОТРА ФОТО */}
   {selectedImage && (
-    <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={() => setSelectedImage(null)}
-    >
-      <button 
-        className="absolute top-6 right-6 text-white hover:text-gold bg-black/50 hover:bg-white/10 p-2 rounded-full transition-colors z-50"
-        onClick={() => setSelectedImage(null)}
-      >
-        ✕
-      </button>
-      <img 
-        src={selectedImage} 
-        alt="Просмотр" 
-        className="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl animate-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      />
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" onClick={() => setSelectedImage(null)}>
+      <button className="absolute top-6 right-6 text-white hover:text-gold bg-black/50 p-2 rounded-full z-50" onClick={() => setSelectedImage(null)}>✕</button>
+      <img src={selectedImage} alt="Просмотр" className="max-w-full max-h-[90vh] object-contain rounded-xl" onClick={(e) => e.stopPropagation()} />
     </div>
   )}
 </div>
