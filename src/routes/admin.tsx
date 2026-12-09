@@ -23,6 +23,7 @@ profiles?: { username: string };
 type Profile = {
 id: string;
 username: string;
+contact?: string;
 };
 
 const STATUSES = ["Новый", "Выкуплен", "На складе в Китае", "В пути", "Доставлен"];
@@ -71,7 +72,7 @@ const { data: { user } } = await supabase.auth.getUser();
     return;
   }
 
-  const { data: profilesData } = await supabase.from("profiles").select("id, username");
+  const { data: profilesData } = await supabase.from("profiles").select("id, username, contact");
 
   const profilesMap = new Map<string, string>();
   if (profilesData) {
@@ -80,7 +81,8 @@ const { data: { user } } = await supabase.auth.getUser();
 
   const mergedOrders = (ordersData || []).map((order: Order) => ({
     ...order,
-    profiles: { username: profilesMap.get(order.user_id) || "Неизвестный" }
+    profiles: { username: profilesMap.get(order.user_id) || "Неизвестный" },
+    contact: profilesData?.find(p => p.id === order.user_id)?.contact || "Нет контакта"
   }));
 
 // Загружаем фотоотчеты
@@ -270,6 +272,18 @@ if (orderId) handlePhotoUpload(e, orderId);
           <span className="flex items-center gap-2">
             <User className="w-5 h-5 text-gold" />
             <span className="text-lg">{username}</span>
+
+<div className="flex flex-col">
+  <div className="flex items-center gap-2">
+    <User className="w-5 h-5 text-gold" />
+    <span className="text-lg font-semibold">{username}</span>
+  </div>
+  {/* НОВОЕ: Вывод контакта */}
+  <span className="text-xs text-muted-foreground ml-7">
+    {userOrders[0]?.profiles?.contact || "Контакт не указан"}
+  </span>
+</div>
+
             <span className="text-xs text-muted-foreground font-normal bg-white/5 px-2 py-0.5 rounded-full">
             {userOrders.length} заказ(ов)
             </span>
