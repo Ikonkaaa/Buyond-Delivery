@@ -24,9 +24,6 @@ const [username, setUsername] = useState<string>("");
 const [userId, setUserId] = useState<string>("");
 const [shortId, setShortId] = useState<string>("");
 const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-// Стейты для Telegram
-  const [telegramCode, setTelegramCode] = useState<string | null>(null);
-  const [isTelegramLinked, setIsTelegramLinked] = useState(false);
 
 const [loading, setLoading] = useState(true);
 const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -86,12 +83,6 @@ const { data: { user } } = await supabase.auth.getUser();
     setOrders(ordersData);
   }
   
-// Проверяем, привязан ли телеграм
-  const { data: profileData } = await supabase.from("profiles").select("telegram_chat_id").eq("id", user.id).single();
-  if (profileData?.telegram_chat_id) {
-    setIsTelegramLinked(true);
-  }
-
   setLoading(false);
 };
 
@@ -530,30 +521,6 @@ return (
           </Link>
         )}
 
-        {/* Если это ОБЫЧНЫЙ ЮЗЕР - показываем кнопку Telegram */}
-        {username !== 'nikon' && (
-          <div className="mt-1">
-            {isTelegramLinked ? (
-              <span className="inline-flex items-center gap-1.5 text-xs text-green-500 bg-green-500/10 px-3 py-1.5 rounded-full border border-green-500/20">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Telegram привязан
-              </span>
-            ) : (
-              <Button onClick={async () => {
-                  const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-                  setTelegramCode(code);
-                  const { data: { user } } = await supabase.auth.getUser();
-                  if (user) {
-                    await supabase.from("profiles").update({ telegram_code: code }).eq("id", user.id);
-                  }
-                }} 
-                className="rounded-full bg-[#2AABEE]/10 text-[#2AABEE] border border-[#2AABEE]/20 hover:bg-[#2AABEE]/20 hover:text-[#2AABEE] gap-2 h-8 text-xs px-4"
-              >
-                <MessageCircle className="w-3.5 h-3.5" /> Привязать Telegram
-              </Button>
-            )}
-          </div>
-        )}
-
           </div>
 
 
@@ -956,29 +923,6 @@ historyData.map((s, i) => (
             ))}
           </div>
         )}
-      </div>
-    </div>
-  )}
-
-{/* МОДАЛКА ПРИВЯЗКИ TELEGRAM */}
-{telegramCode && (
-<div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setTelegramCode(null)}>
-<div className="bg-background border border-border rounded-2xl p-6 max-w-sm w-full shadow-2xl relative text-center" onClick={e => e.stopPropagation()}>
-<button className="absolute top-4 right-4 text-muted-foreground hover:text-foreground" onClick={() => setTelegramCode(null)}>
-<X className="w-5 h-5" />
-</button>
-<h3 className="text-xl font-semibold mb-2 text-foreground">Привязка Telegram</h3>
-<p className="text-sm text-muted-foreground mb-4">Нажмите кнопку ниже, чтобы перейти в бота, и отправьте ему этот код:</p>
-
-        <div className="bg-secondary/50 border border-border rounded-xl py-3 mb-6">
-          <span className="text-3xl font-mono font-bold tracking-widest text-gold">{telegramCode}</span>
-        </div>
-
-        <a href={`https://t.me/Buyond_Delivery_Bot?start=${telegramCode}`} target="_blank" rel="noreferrer">
-          <Button className="w-full bg-[#2AABEE] hover:bg-[#229ED9] text-white rounded-full gap-2">
-            <MessageCircle className="w-4 h-4" /> Открыть бота
-          </Button>
-        </a>
       </div>
     </div>
   )}
