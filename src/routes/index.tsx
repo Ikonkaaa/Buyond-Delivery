@@ -147,10 +147,14 @@ function Index() {
           href="https://t.me/Ikonkaaa" 
           target="_blank" 
           rel="noreferrer"
-          className="fixed bottom-24 right-6 z-40 bg-[#2AABEE] text-white p-4 rounded-full shadow-lg hover:bg-[#229ED9] transition-transform hover:scale-110 flex items-center justify-center"
+          className="fixed bottom-24 right-6 z-40 bg-glass border border-gold/30 text-gold p-4 rounded-full shadow-[0_4px_20px_rgba(212,175,55,0.2)] hover:bg-gold hover:text-black transition-all duration-300 hover:scale-110 flex items-center justify-center group"
           title="Написать в Telegram"
         >
           <MessageCircle className="w-6 h-6" />
+          {/* Текст, который появляется при наведении */}
+          <span className="absolute right-full mr-3 bg-background border border-border text-foreground text-sm px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+            Написать нам
+          </span>
         </a>
 
 {/* НОВОЕ: Логотипы площадок */}
