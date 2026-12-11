@@ -18,6 +18,7 @@ status: string;
 created_at: string;
 image_urls: string[] | null;
 profiles?: { username: string; contact?: string };
+track_number?: string | null;
 };
 
 type Profile = {
@@ -35,6 +36,7 @@ const [isAdmin, setIsAdmin] = useState(false);
 const [selectedImage, setSelectedImage] = useState<string | null>(null);
 const [openUsers, setOpenUsers] = useState<Record<string, boolean>>({});
 const navigate = useNavigate();
+const [searchQuery, setSearchQuery] = useState("");
 
 // Стейты для истории и фотоотчетов
 const [selectedOrderHistory, setSelectedOrderHistory] = useState<{ orderId: string, statuses: any[] } | null>(null);
@@ -202,8 +204,46 @@ const toggleUser = (username: string) => {
 setOpenUsers(prev => ({ ...prev, [username]: !prev[username] }));
 };
 
-if (loading) return <div className="flex h-screen items-center justify-center text-foreground text-xl">Загрузка...</div>;
+if (loading) {
+return (
+<div className="container mx-auto px-4 sm:px-6 py-8 max-w-6xl animate-pulse">
+{/* Заглушка для шапки */}
+<div className="flex items-center justify-between mb-8 pb-4 border-b border-border">
+<div className="flex items-center gap-3">
+<div className="w-10 h-10 rounded-xl bg-border"></div>
+<div>
+<div className="h-6 w-32 bg-border rounded mb-2"></div>
+<div className="h-3 w-24 bg-border rounded"></div>
+</div>
+</div>
+<div className="h-9 w-24 bg-border rounded-full"></div>
+</div>
 
+    {/* Заглушка для блоков статистики */}
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+      {[1, 2, 3, 4].map((i) => (
+        <div key={i} className="bg-glass border border-border rounded-2xl p-4 h-24">
+          <div className="h-3 w-16 bg-border rounded mb-3"></div>
+          <div className="h-7 w-10 bg-border rounded"></div>
+        </div>
+      ))}
+    </div>
+
+    {/* Заглушка для списка заказов */}
+    <div className="space-y-4">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="rounded-2xl border border-border bg-glass p-4 h-20">
+          <div className="flex items-center gap-2">
+            <div className="w-5 h-5 rounded-full bg-border"></div>
+            <div className="h-5 w-32 bg-border rounded"></div>
+            <div className="h-5 w-20 bg-border rounded-full ml-auto"></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+}
 if (!isAdmin) {
 return (
 <div className="flex h-[calc(100vh-80px)] flex-col items-center justify-center text-center px-4">
@@ -214,7 +254,15 @@ return (
 );
 }
 
-const groupedByUser = orders.reduce((acc, order) => {
+// Фильтруем заказы по поиску
+const filteredOrders = orders.filter(order => 
+  (order.track_number && order.track_number.toLowerCase().includes(searchQuery.toLowerCase())) ||
+  order.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  order.product_link.toLowerCase().includes(searchQuery.toLowerCase())
+);
+
+// А теперь группируем УЖЕ ОТФИЛЬТРОВАННЫЕ заказы
+const groupedByUser = filteredOrders.reduce((acc, order) => { 
 const uname = order.profiles?.username || "Неизвестный";
 if (!acc[uname]) acc[uname] = [];
 acc[uname].push(order);
@@ -242,6 +290,20 @@ if (orderId) handlePhotoUpload(e, orderId);
       <ArrowLeft className="w-4 h-4" /> Назад
     </Button>
   </div>
+
+{/* ПОИСК ПО ТРЕК-НОМЕРУ И ТОВАРАМ */}
+<div className="mb-6">
+  <div className="relative">
+    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+    <input 
+      type="text"
+      value={searchQuery}
+      onChange={(e) => setSearchQuery(e.target.value)}
+      placeholder="Поиск по трек-номеру или описанию товара..."
+      className="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-background/50 text-foreground focus:border-gold focus:outline-none"
+    />
+  </div>
+</div>
 
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
     <div className="bg-glass border border-border rounded-2xl p-4">
@@ -381,6 +443,30 @@ if (orderId) handlePhotoUpload(e, orderId);
                         </option>
                       ))}
                     </select>
+
+{/* НОВОЕ: Поле для трек-номера */}
+                      <div className="mt-4">
+                        <label className="text-xs font-medium text-muted-foreground mb-2 block">Трек-номер</label>
+                        <input 
+                          type="text" 
+                          defaultValue={order.track_number || ""} 
+                          onBlur={async (e) => {
+                            const val = e.target.value.trim();
+                            if (val !== (order.track_number || "")) {
+                              const { error } = await supabase.from("orders").update({ track_number: val }).eq("id", order.id);
+                              if (error) {
+                                toast.error("Ошибка сохранения трека");
+                              } else {
+                                toast.success("Трек-номер сохранен");
+                                setOrders(prev => prev.map(o => o.id === order.id ? { ...o, track_number: val } : o));
+                              }
+                            }
+                          }}
+                          className="w-full rounded-xl border border-border bg-background/50 px-3 py-2.5 text-sm text-foreground focus:border-gold focus:outline-none"
+                          placeholder="Например: RT123456789CN"
+                        />
+                      </div>
+
                   </div>
                 </div>
               ))}

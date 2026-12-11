@@ -8,12 +8,13 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Header } from "../components/Header";
 import { Toaster } from 'sonner';
 import { Snowfall } from "../components/Snowfall";
+import { ArrowUp } from "lucide-react";
 
 function NotFoundComponent() {
   return (
@@ -133,6 +134,15 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
 const { queryClient } = Route.useRouteContext();
+const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 300);
+    };
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
 return (
 <QueryClientProvider client={queryClient}>
@@ -149,8 +159,19 @@ return (
     <main className="flex-1 relative z-10">
       <Outlet />
     </main>
-    
   </div>
+
+{/* НОВОЕ: Кнопка Наверх */}
+        {showScrollTop && (
+          <button
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            className="fixed bottom-6 right-6 z-[999] p-3 rounded-full bg-gold text-black shadow-lg hover:bg-gold/90 transition-all duration-300"
+            aria-label="Наверх"
+          >
+            <ArrowUp className="w-6 h-6" />
+          </button>
+        )}
+
 </QueryClientProvider>
 );
 }

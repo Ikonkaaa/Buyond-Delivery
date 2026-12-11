@@ -3,7 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import { Camera, User, LogOut, Trash2, Package, Info, HelpCircle, MessageCircle, Search, ClipboardList, Wallet, Truck, ImagePlus, ChevronDown, Calendar, X, Edit, LayoutDashboard, Clock, CheckCircle2} from "lucide-react";
+import { Camera, User, LogOut, Trash2, Package, Info, HelpCircle, MessageCircle, Download, Search, ClipboardList, Wallet, Truck, ImagePlus, ChevronDown, Calendar, X, Edit, LayoutDashboard, Clock, CheckCircle2} from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
 component: DashboardPage,
@@ -17,6 +17,7 @@ status: string;
 created_at: string;
 image_url: string | null;
 image_urls: string[] | null;
+hasPhotos?: boolean;
 };
 
 function DashboardPage() {
@@ -24,10 +25,10 @@ const [username, setUsername] = useState<string>("");
 const [userId, setUserId] = useState<string>("");
 const [shortId, setShortId] = useState<string>("");
 const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-
+const [searchQuery, setSearchQuery] = useState("");
+const [statusFilter, setStatusFilter] = useState("Все");
 const [loading, setLoading] = useState(true);
 const [uploadingAvatar, setUploadingAvatar] = useState(false);
-
 const [activeTab, setActiveTab] = useState("orders");
 const [openFaq, setOpenFaq] = useState<number | null>(null);
 const [openDays, setOpenDays] = useState<Record<string, boolean>>({});
@@ -44,6 +45,29 @@ const [description, setDescription] = useState("");
 const [files, setFiles] = useState<File[]>([]);
 const [existingImages, setExistingImages] = useState<string[]>([]); // Старые фото при редактировании
 const [isSubmitting, setIsSubmitting] = useState(false);
+
+// НОВОЕ: Загрузка черновика при открытии
+  useEffect(() => {
+    const savedDraft = localStorage.getItem("orderDraft");
+    if (savedDraft) {
+      try {
+        const { link, desc } = JSON.parse(savedDraft);
+        if (link) setProductLink(link);
+        if (desc) setDescription(desc);
+      } catch (e) {
+        console.error("Ошибка загрузки черновика", e);
+      }
+    }
+  }, []); // Срабатывает ОДИН раз при загрузке страницы
+
+  // НОВОЕ: Сохранение черновика при вводе (с защитой от затирания)
+  useEffect(() => {
+    // Сохраняем только если есть хоть какой-то текст, чтобы не затереть при пустой форме
+    if (productLink || description) {
+      const draft = { link: productLink, desc: description };
+      localStorage.setItem("orderDraft", JSON.stringify(draft));
+    }
+  }, [productLink, description]);
 
 // Стейт для режима редактирования (хранит ID заказа, если мы его редактируем)
 const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
@@ -79,8 +103,16 @@ const { data: { user } } = await supabase.auth.getUser();
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 
+  // НОВОЕ: Загружаем фотоотчеты, чтобы знать, где они есть
+  const { data: allPhotos } = await supabase.from("order_photos").select("order_id");
+  const ordersWithPhotos = new Set(allPhotos?.map(p => p.order_id));
+
   if (!error && ordersData) {
-    setOrders(ordersData);
+    const ordersWithStatus = ordersData.map(order => ({
+          ...order,
+          hasPhotos: ordersWithPhotos.has(order.id)
+        })) as Order[];
+        setOrders(ordersWithStatus);
   }
   
   setLoading(false);
@@ -93,6 +125,39 @@ const handleLogout = async () => {
 await supabase.auth.signOut();
 navigate({ to: "/" });
 };
+
+// НОВОЕ: Подписка на изменения в реальном времени
+useEffect(() => {
+if (!userId) return; // Ждем, пока загрузится ID пользователя
+
+const channel = supabase
+  .channel('realtime-orders')
+  .on(
+    'postgres_changes',
+    {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'orders',
+      filter: `user_id=eq.${userId}`,
+    },
+    (payload) => {
+      const updatedOrder = payload.new as Order;
+      
+      setOrders((prevOrders) => 
+        prevOrders.map((order) => 
+          order.id === updatedOrder.id ? { ...order, ...updatedOrder } : order
+        )
+      );
+      
+      toast.success(`Статус заказа обновлен: ${updatedOrder.status}`);
+    }
+  )
+  .subscribe();
+
+return () => {
+  supabase.removeChannel(channel);
+};
+}, [userId]);
 
 // Загрузка истории для клиента
   const fetchHistory = async (orderId: string, order: Order) => {
@@ -271,7 +336,7 @@ try {
     if (error) throw new Error(error.message);
 
     toast.success("Заказ создан!");
-    
+
     if (data && data.length > 0) {
       const newOrder = data[0];
       setOrders([newOrder, ...orders]); 
@@ -292,7 +357,47 @@ try {
 }
 };
 
-if (loading) {return <div className="flex h-[calc(100vh-80px)] items-center justify-center text-foreground text-xl">Загрузка...</div>;
+if (loading) {
+return (
+<div className="container mx-auto px-6 py-8 max-w-5xl animate-pulse">
+{/* Заглушка для шапки профиля */}
+<div className="relative mb-6 rounded-3xl border border-border bg-glass p-5 sm:p-6 flex flex-col sm:flex-row items-center gap-6 h-40 sm:h-32">
+<div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-border shrink-0"></div>
+<div className="flex-1 flex flex-col sm:flex-row items-center justify-between w-full">
+<div className="flex flex-col items-center sm:items-start">
+<div className="h-7 w-32 bg-border rounded mb-2"></div>
+<div className="h-3 w-20 bg-border rounded mb-3"></div>
+<div className="h-8 w-36 bg-border rounded-full"></div>
+</div>
+<div className="flex gap-4 mt-4 sm:mt-0">
+<div className="h-14 w-24 bg-border rounded-xl"></div>
+<div className="h-14 w-24 bg-border rounded-xl"></div>
+</div>
+</div>
+</div>
+
+    {/* Заглушка для вкладок (Мои заказы, FAQ и т.д.) */}
+    <div className="mb-6 flex rounded-2xl border border-border bg-glass p-1.5 h-12">
+      <div className="flex-1 bg-border rounded-xl mx-1"></div>
+      <div className="flex-1 bg-border rounded-xl mx-1"></div>
+      <div className="flex-1 bg-border rounded-xl mx-1"></div>
+      <div className="flex-1 bg-border rounded-xl mx-1"></div>
+    </div>
+
+    {/* Заглушка для контента (форма + история) */}
+    <div className="grid gap-6 md:grid-cols-3">
+      {/* Левая колонка (форма) */}
+      <div className="md:col-span-1 h-64 bg-border/50 rounded-3xl"></div>
+      {/* Правая колонка (история) */}
+      <div className="md:col-span-2 space-y-4">
+        <div className="h-10 w-48 bg-border rounded mb-4"></div>
+        {[1, 2].map((i) => (
+          <div key={i} className="h-32 bg-border/50 rounded-2xl"></div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 }
 
 const tabs = [
@@ -302,7 +407,15 @@ const tabs = [
 { id: "support", label: "Поддержка", icon: MessageCircle },
 ];
 
-const groupedOrders = orders.reduce((acc, order) => {
+// Фильтруем заказы
+  const filteredOrders = orders.filter(order => {
+    const matchesSearch = order.description.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          order.product_link.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesStatus = statusFilter === "Все" || order.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
+
+const groupedOrders = filteredOrders.reduce((acc, order) => {
 const date = new Date(order.created_at).toLocaleDateString("ru-RU", {
 day: 'numeric', month: 'long', year: 'numeric'
 });
@@ -554,6 +667,37 @@ return (
     })}
   </div>
   
+{/* НОВОЕ: Панель поиска и фильтров */}
+{activeTab === "orders" && (
+<div className="mb-6 flex flex-col sm:flex-row gap-3">
+{/* Поле поиска */}
+<div className="relative flex-1">
+<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+<input
+type="text"
+value={searchQuery}
+onChange={(e) => setSearchQuery(e.target.value)}
+placeholder="Поиск по названию или ссылке..."
+className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-background/50 text-sm text-foreground focus:border-gold focus:outline-none"
+/>
+</div>
+
+      {/* Выпадающий список статусов */}
+      <select
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        className="rounded-xl border border-border bg-background/50 px-4 py-2.5 text-sm text-foreground focus:border-gold focus:outline-none cursor-pointer"
+      >
+        <option value="Все">Все статусы</option>
+        <option value="Новый">Новые</option>
+        <option value="Выкуплен">Выкупленные</option>
+        <option value="На складе в Китае">На складе</option>
+        <option value="В пути">В пути</option>
+        <option value="Доставлен">Доставленные</option>
+      </select>
+    </div>
+  )}
+  
   {/* 1. МОИ ЗАКАЗЫ */}
   {activeTab === "orders" && (
     <div className="grid gap-6 md:grid-cols-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -630,6 +774,19 @@ return (
             <Button type="submit" disabled={isSubmitting} className="w-full rounded-full bg-foreground text-background py-4 text-sm font-medium hover:bg-foreground/90">
               {isSubmitting ? "Сохранение..." : (editingOrderId ? "Сохранить изменения" : "Добавить заказ")}
             </Button>
+
+<button 
+  type="button" 
+  onClick={() => {
+    resetForm();
+    localStorage.removeItem("orderDraft"); // Очищаем память вручную
+    toast.success("Форма очищена");
+  }} 
+  className="text-xs text-red-400 hover:text-red-300 transition-colors flex items-center justify-center gap-1 w-full mt-2 py-2 rounded-lg border border-red-400/20 hover:bg-red-400/10"
+>
+  <X className="w-3.5 h-3.5" /> Очистить форму
+</button>
+
           </form>
         </div>
       </div>
@@ -655,7 +812,7 @@ return (
                 <div className={`grid transition-all duration-300 ease-in-out ${openDays[date] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                   <div className="overflow-hidden">
                     <div className="p-3 pt-0 space-y-3 border-t border-border/50">
-                      {dayOrders.map((order) => (
+                      {dayOrders.map((order: Order) => (
                         <div key={order.id} className="flex flex-col rounded-xl border border-border/50 bg-background/30 p-3 mt-3">
                           
                           <div className="flex justify-between items-start mb-2">
@@ -729,9 +886,19 @@ return (
         <Button onClick={() => fetchHistory(order.id, order)} variant="outline" size="sm" className="text-xs gap-1 h-7 px-3 bg-background/50">
           <Clock className="w-3 h-3" /> История
         </Button>
-        <Button onClick={() => fetchReport(order.id, order)} variant="outline" size="sm" className="text-xs gap-1 h-7 px-3 bg-background/50">
-          <ImagePlus className="w-3 h-3" /> Фотоотчет
-        </Button>
+        <Button 
+  onClick={() => fetchReport(order.id, order)} 
+  variant="outline" 
+  size="sm" 
+  className={`text-xs gap-1 h-7 px-3 transition-colors ${
+    order.hasPhotos 
+      ? 'bg-green-500/10 text-green-500 border-green-500/30 hover:bg-green-500/20' 
+      : 'bg-background/50 text-muted-foreground hover:bg-background/80'
+  }`}
+>
+  <ImagePlus className="w-3 h-3" /> 
+  {order.hasPhotos ? "Фотоотчет (Есть)" : "Фотоотчет"}
+</Button>
       </div>
 
                         </div>
@@ -911,15 +1078,42 @@ historyData.map((s, i) => (
           <X className="w-5 h-5" />
         </button>
         <h3 className="text-xl font-semibold mb-4 text-foreground">Фотоотчет со склада</h3>
+        <div className="flex justify-end mb-2">
+              <a 
+                href={reportPhotos[0]} 
+                download={`report-${selectedReportOrder.id}.jpg`} 
+                target="_blank"
+                className="text-sm flex items-center gap-1 text-gold hover:text-gold/80 transition-colors bg-gold/10 px-3 py-1.5 rounded-full border border-gold/20"
+              >
+                <Download className="w-4 h-4" /> Скачать
+              </a>
+            </div>
         {reportPhotos.length === 0 ? (
           <p className="text-sm text-muted-foreground">Администратор еще не загрузил фотоотчет.</p>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto">
             {reportPhotos.map((url, i) => (
-              <div key={i} className="rounded-xl overflow-hidden border border-border/50 aspect-square">
-                <img src={url} alt="Фотоотчет" className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" onClick={() => setSelectedImage(url)} />
-              </div>
-            ))}
+  <div key={i} className="relative group rounded-xl overflow-hidden border border-border/50 aspect-square">
+    {/* Сама картинка */}
+    <img 
+      src={url} 
+      alt="Фотоотчет" 
+      className="w-full h-full object-cover cursor-pointer hover:scale-105 transition-transform" 
+      onClick={() => setSelectedImage(url)} 
+    />
+    
+    {/* Кнопка скачивания (появляется при наведении) */}
+    <a 
+      href={url} 
+      download={`photo-${i + 1}.jpg`} 
+      target="_blank"
+      className="absolute bottom-2 right-2 bg-black/60 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gold hover:text-black"
+      title="Скачать фото"
+    >
+      <Download className="w-4 h-4" />
+    </a>
+  </div>
+))}
           </div>
         )}
       </div>
