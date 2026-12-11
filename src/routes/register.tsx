@@ -79,7 +79,7 @@ return (
     <form className="mt-8 space-y-5" onSubmit={handleRegister}>
       <div className="space-y-4">
         <div>
-          <label className="text-sm font-medium text-foreground">Andrey</label>
+          <label className="text-sm font-medium text-foreground">Логин</label>
           <input 
             type="text" 
             required 
