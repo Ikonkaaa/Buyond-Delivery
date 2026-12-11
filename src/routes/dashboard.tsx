@@ -3,6 +3,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import confetti from 'canvas-confetti';
 import { Camera, User, LogOut, Trash2, Package, Info, HelpCircle, MessageCircle, Download, Search, ClipboardList, Wallet, Truck, ImagePlus, ChevronDown, Calendar, X, Edit, LayoutDashboard, Clock, CheckCircle2} from "lucide-react";
 
 export const Route = createFileRoute("/dashboard")({
@@ -141,14 +142,24 @@ const channel = supabase
       filter: `user_id=eq.${userId}`,
     },
     (payload) => {
-      const updatedOrder = payload.new as Order;
-      
+const updatedOrder = payload.new as Order;
+
       setOrders((prevOrders) => 
         prevOrders.map((order) => 
           order.id === updatedOrder.id ? { ...order, ...updatedOrder } : order
         )
       );
       
+      // НОВОЕ: Конфетти, если заказ доставлен
+      if (updatedOrder.status === "Доставлен") {
+        confetti({
+          particleCount: 150,
+          spread: 70,
+          origin: { y: 0.6 },
+          colors: ['#D4AF37', '#FFD700', '#FFFFFF'] // Наши фирменные цвета (золото и белый)
+        });
+      }
+
       toast.success(`Статус заказа обновлен: ${updatedOrder.status}`);
     }
   )
