@@ -678,6 +678,36 @@ return (
     })}
   </div>
   
+  {/* НОВОЕ: Панель поиска и фильтров */}
+{activeTab === "orders" && (
+<div className="hidden md:flex mb-6 flex flex-col sm:flex-row gap-3">
+{/* Поле поиска */}
+<div className="relative flex-1">
+<Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+<input
+type="text"
+value={searchQuery}
+onChange={(e) => setSearchQuery(e.target.value)}
+placeholder="Поиск по названию или ссылке..."
+className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-background/50 text-sm text-foreground focus:border-gold focus:outline-none"
+/>
+</div>
+
+      {/* Выпадающий список статусов */}
+      <select
+        value={statusFilter}
+        onChange={(e) => setStatusFilter(e.target.value)}
+        className="hidden md:flex rounded-xl border border-border bg-background/50 px-4 py-2.5 text-sm text-foreground focus:border-gold focus:outline-none cursor-pointer"
+      >
+        <option value="Все">Все статусы</option>
+        <option value="Новый">Новые</option>
+        <option value="Выкуплен">Выкупленные</option>
+        <option value="На складе в Китае">На складе</option>
+        <option value="В пути">В пути</option>
+        <option value="Доставлен">Доставленные</option>
+      </select>
+    </div>
+  )}
   
   {/* 1. МОИ ЗАКАЗЫ */}
   {activeTab === "orders" && (
@@ -772,9 +802,9 @@ return (
         </div>
       </div>
 
-{/* НОВОЕ: Панель поиска и фильтров */}
+ {/* НОВОЕ: Панель поиска и фильтров */}
 {activeTab === "orders" && (
-<div className="mb-6 flex flex-col sm:flex-row gap-3">
+<div className="flex md:hidden mb-6 flex flex-col sm:flex-row gap-3">
 {/* Поле поиска */}
 <div className="relative flex-1">
 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -791,7 +821,7 @@ className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-background
       <select
         value={statusFilter}
         onChange={(e) => setStatusFilter(e.target.value)}
-        className="rounded-xl border border-border bg-background/50 px-4 py-2.5 text-sm text-foreground focus:border-gold focus:outline-none cursor-pointer"
+        className="flex md:hidden rounded-xl border border-border bg-background/50 px-4 py-2.5 text-sm text-foreground focus:border-gold focus:outline-none cursor-pointer"
       >
         <option value="Все">Все статусы</option>
         <option value="Новый">Новые</option>
