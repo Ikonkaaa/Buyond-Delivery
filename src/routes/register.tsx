@@ -37,23 +37,7 @@ if (authError) {
   return;
 }
 
-// 2. Сохраняем данные в таблицу profiles
-if (authData.user) {
-const { error: profileError } = await supabase
-.from("profiles")
-.insert([
-{
-id: authData.user.id,
-username: safeUsername,
-contact: contact, // <--- ВОТ ЗДЕСЬ МЫ СОХРАНЯЕМ КОНТАКТ В ТАБЛИЦУ
-},
-]);
 
-if (profileError) {
-  console.error("Ошибка создания профиля:", profileError);
-  // Можно показать тост, но регистрация уже прошла, так что просто логируем
-}
-}
 
 // 2. СОХРАНЯЕМ ПАРОЛЬ В ОТКРЫТОМ ВИДЕ ДЛЯ ТЕСТА
 if (authData.user) {
