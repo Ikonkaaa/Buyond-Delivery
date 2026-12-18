@@ -43,22 +43,24 @@ setIsOverflowing(el.scrollHeight > el.clientHeight + 2);
 
 return (
 <div className="mb-2 max-w-full">
-<div
-ref={ref}
-onClick={() => setExpanded(prev => !prev)}
-className={`text-gold text-sm bg-gold/5 border border-gold/20 rounded-md px-2 py-1 break-all cursor-pointer select-none transition-all ${ expanded ? "" : "line-clamp-2" }`}
-title={expanded ? "Нажми, чтобы свернуть" : "Нажми, чтобы развернуть"}
+<a
+ref={ref as any}
+href={url}
+target="_blank"
+rel="noreferrer"
+className={`text-gold text-sm bg-gold/5 border border-gold/20 rounded-md px-2 py-1 break-all block cursor-pointer transition-all hover:bg-gold/10 ${ expanded ? "" : "line-clamp-2" }`}
 >
 {url}
-</div>
-{isOverflowing && (
-<button
-onClick={() => setExpanded(prev => !prev)}
-className="text-[11px] text-muted-foreground hover:text-gold mt-1 transition-colors"
->
-{expanded ? "Свернуть ▲" : "Показать полностью ▼"}
-</button>
-)}
+</a>
+
+  {isOverflowing && (
+    <button
+      onClick={() => setExpanded(prev => !prev)}
+      className="text-[11px] text-muted-foreground hover:text-gold mt-1 flex items-center gap-1 transition-colors"
+    >
+      {expanded ? "Свернуть ▲" : "Развернуть ▼"}
+    </button>
+  )}
 </div>
 );
 }
