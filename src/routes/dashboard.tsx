@@ -248,6 +248,7 @@ setDescription("");
 setFiles([]);
 setExistingImages([]);
 setEditingOrderId(null);
+localStorage.removeItem("orderDraft");
 };
 
 // НАЖАТИЕ НА "РЕДАКТИРОВАТЬ"
