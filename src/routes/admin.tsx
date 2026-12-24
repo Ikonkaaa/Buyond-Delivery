@@ -127,7 +127,10 @@ const { data: { user } } = await supabase.auth.getUser();
 
   const mergedOrders = (ordersData || []).map((order: Order) => ({
     ...order,
-    profiles: { username: profilesMap.get(order.user_id) || "Неизвестный" },
+    profiles: {
+  username: profilesMap.get(order.user_id) || "Неизвестный",
+  contact: profilesData?.find(p => p.id === order.user_id)?.contact || undefined,
+},
     contact: profilesData?.find(p => p.id === order.user_id)?.contact || "Нет контакта"
   }));
 
