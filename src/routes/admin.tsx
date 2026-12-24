@@ -416,7 +416,6 @@ if (orderId) handlePhotoUpload(e, orderId);
                         <Clock className="w-3 h-3" /> История
                       </Button>
                     </div>
-                  </div>
 
                   {(orderPhotos[order.id] || []).length > 0 && (
                     <div className="mt-4">
@@ -441,6 +440,7 @@ if (orderId) handlePhotoUpload(e, orderId);
                       </div>
                     </div>
                   )}
+</div>
 
                   <div className="w-full md:w-56 shrink-0 flex flex-col justify-center border-t md:border-t-0 md:border-l border-border/50 pt-4 md:pt-0 md:pl-6">
                     <label className="text-xs font-medium text-muted-foreground mb-2">Статус заказа</label>
