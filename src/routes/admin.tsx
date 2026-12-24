@@ -234,6 +234,26 @@ const openHistory = async (orderId: string) => {
   setSelectedOrderHistory({ orderId, statuses: data || [] });
 };
 
+const handleDeleteHistoryStatus = async (statusId: string) => {
+  if (!window.confirm("Удалить эту запись из истории?")) return;
+
+  const { error } = await supabase
+    .from("order_statuses")
+    .delete()
+    .eq("id", statusId);
+
+  if (error) {
+    toast.error("Ошибка удаления", { description: error.message });
+    return;
+  }
+
+  setSelectedOrderHistory(prev =>
+    prev ? { ...prev, statuses: prev.statuses.filter(s => s.id !== statusId) } : null
+  );
+
+  toast.success("Запись удалена из истории");
+};
+
 const toggleUser = (username: string) => {
 setOpenUsers(prev => ({ ...prev, [username]: !prev[username] }));
 };
@@ -506,14 +526,23 @@ if (orderId) handlePhotoUpload(e, orderId);
             <p className="text-sm text-muted-foreground">История пока пуста.</p>
           ) : (
             selectedOrderHistory.statuses.map((s, i) => (
-              <div key={s.id} className="flex gap-3 items-start">
-                <div className="w-2 h-2 mt-1.5 rounded-full bg-gold shrink-0"></div>
-                <div>
-                  <p className="text-sm font-medium text-foreground">{s.status}</p>
-                  <p className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString("ru-RU")}</p>
-                </div>
-              </div>
-            ))
+  <div key={s.id} className="flex gap-3 items-start justify-between">
+    <div className="flex gap-3 items-start">
+      <div className="w-2 h-2 mt-1.5 rounded-full bg-gold shrink-0"></div>
+      <div>
+        <p className="text-sm font-medium text-foreground">{s.status}</p>
+        <p className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString("ru-RU")}</p>
+      </div>
+    </div>
+    <button
+      onClick={() => handleDeleteHistoryStatus(s.id)}
+      className="text-muted-foreground hover:text-red-500 transition-colors p-1"
+      title="Удалить из истории"
+    >
+      <X className="w-4 h-4" />
+    </button>
+  </div>
+))
           )}
         </div>
       </div>
