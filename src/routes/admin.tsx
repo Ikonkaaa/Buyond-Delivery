@@ -29,6 +29,14 @@ contact?: string;
 
 const STATUSES = ["Новый", "Выкуплен", "На складе в Китае", "В пути", "Доставлен"];
 
+function getShortId(userId: string) {
+let hash = 0;
+for (let i = 0; i < userId.length; i++) {
+hash = userId.charCodeAt(i) + ((hash << 5) - hash);
+}
+return `BYD-${Math.abs(hash % 9000) + 1000}`;
+}
+
 // Компонент для сворачивания длинных ссылок
 function UrlCollapse({ url }: { url: string }) {
 const [expanded, setExpanded] = useState(false);
@@ -379,9 +387,12 @@ if (orderId) handlePhotoUpload(e, orderId);
         >
           <span className="flex flex-col items-start gap-1">
             <span className="flex items-center gap-2">
-              <User className="w-5 h-5 text-gold" />
-              <span className="text-lg">{username}</span>
-            </span>
+  <User className="w-5 h-5 text-gold" />
+  <span className="text-lg">{username}</span>
+  <span className="bg-gold/10 text-gold text-[10px] font-sans font-bold px-2 py-0.5 rounded-full border border-gold/20 uppercase tracking-wider">
+    {getShortId(userOrders[0]?.user_id || "")}
+  </span>
+</span>
             <span className="text-xs text-muted-foreground ml-7">{userOrders[0]?.profiles?.contact || "Контакт не указан"}
             </span>
           </span>
