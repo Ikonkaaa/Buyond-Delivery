@@ -387,24 +387,28 @@ if (orderId) handlePhotoUpload(e, orderId);
   </select>
 </div>
 
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-    <div className="bg-glass border border-border rounded-2xl p-4">
-      <p className="text-xs text-muted-foreground mb-1">Всего заказов</p>
-      <p className="text-2xl font-bold text-foreground">{orders.length}</p>
-    </div>
-    <div className="bg-glass border border-border rounded-2xl p-4">
-      <p className="text-xs text-muted-foreground mb-1">Новые</p>
-      <p className="text-2xl font-bold text-blue-400">{orders.filter(o => o.status === 'Новый').length}</p>
-    </div>
-    <div className="bg-glass border border-border rounded-2xl p-4">
-      <p className="text-xs text-muted-foreground mb-1">В работе</p>
-      <p className="text-2xl font-bold text-gold">{orders.filter(o => o.status !== 'Доставлен' && o.status !== 'Новый').length}</p>
-    </div>
-    <div className="bg-glass border border-border rounded-2xl p-4">
-      <p className="text-xs text-muted-foreground mb-1">Доставлено</p>
-      <p className="text-2xl font-bold text-green-500">{orders.filter(o => o.status === 'Доставлен').length}</p>
-    </div>
+  <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-8">
+  <div className="bg-glass border border-border rounded-2xl p-4">
+    <p className="text-xs text-muted-foreground mb-1">Всего заказов</p>
+    <p className="text-2xl font-bold text-foreground">{orders.length}</p>
   </div>
+  <div className="bg-glass border border-border rounded-2xl p-4">
+    <p className="text-xs text-muted-foreground mb-1">Новые</p>
+    <p className="text-2xl font-bold text-blue-400">{orders.filter(o => o.status === 'Новый').length}</p>
+  </div>
+  <div className="bg-glass border border-border rounded-2xl p-4">
+    <p className="text-xs text-muted-foreground mb-1">На складе в Китае</p>
+    <p className="text-2xl font-bold text-purple-400">{orders.filter(o => o.status === 'На складе в Китае').length}</p>
+  </div>
+  <div className="bg-glass border border-border rounded-2xl p-4">
+    <p className="text-xs text-muted-foreground mb-1">В работе</p>
+    <p className="text-2xl font-bold text-gold">{orders.filter(o => o.status !== 'Доставлен' && o.status !== 'Новый' && o.status !== 'На складе в Китае').length}</p>
+  </div>
+  <div className="bg-glass border border-border rounded-2xl p-4">
+    <p className="text-xs text-muted-foreground mb-1">Доставлено</p>
+    <p className="text-2xl font-bold text-green-500">{orders.filter(o => o.status === 'Доставлен').length}</p>
+  </div>
+</div>
 
   <div className="space-y-4">
     {Object.entries(groupedByUser).map(([username, userOrders]) => (
