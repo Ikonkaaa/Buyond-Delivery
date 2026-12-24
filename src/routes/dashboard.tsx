@@ -1068,7 +1068,7 @@ className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-border bg-background
   {/* МОДАЛЬНОЕ ОКНО ДЛЯ ПРОСМОТРА ФОТО */}
   {selectedImage && (
     <div 
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm animate-in fade-in duration-200"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm animate-in fade-in duration-200"
       onClick={() => setSelectedImage(null)}
     >
       <button 
@@ -1146,12 +1146,14 @@ historyData.map((s, i) => (
     />
     
     {/* Кнопка скачивания (появляется при наведении) */}
-    <a 
-      href={url} 
-      download={`photo-${i + 1}.jpg`} 
-      target="_blank"
-      className="absolute bottom-2 right-2 bg-black/60 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gold hover:text-black"
-      title="Скачать фото"
+    <a
+href={url}
+download={`photo-${i + 1}.jpg`}
+target="_blank"
+rel="noopener noreferrer"
+onClick={(e) => e.stopPropagation()}
+className="absolute bottom-2 right-2 bg-black/60 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-gold hover:text-black"
+title="Скачать фото"
     >
       <Download className="w-4 h-4" />
     </a>
