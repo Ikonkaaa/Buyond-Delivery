@@ -81,6 +81,7 @@ const [selectedImage, setSelectedImage] = useState<string | null>(null);
 const [openUsers, setOpenUsers] = useState<Record<string, boolean>>({});
 const navigate = useNavigate();
 const [searchQuery, setSearchQuery] = useState("");
+const [statusFilter, setStatusFilter] = useState("Все");
 
 const [selectedOrderHistory, setSelectedOrderHistory] = useState<{ orderId: string, statuses: any[] } | null>(null);
 const [uploadingPhotoId, setUploadingPhotoId] = useState<string | null>(null);
@@ -311,11 +312,22 @@ return (
 );
 }
 
-const filteredOrders = orders.filter(order =>
-(order.track_number && order.track_number.toLowerCase().includes(searchQuery.toLowerCase())) ||
-order.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-order.product_link.toLowerCase().includes(searchQuery.toLowerCase())
-);
+const filteredOrders = orders.filter(order => {
+  const q = searchQuery.toLowerCase().trim();
+
+  const userShortId = getShortId(order.user_id).toLowerCase();
+  const matchesSearch =
+    !q ||
+    userShortId.includes(q) ||
+    (order.track_number && order.track_number.toLowerCase().includes(q)) ||
+    order.description.toLowerCase().includes(q) ||
+    order.product_link.toLowerCase().includes(q) ||
+    (order.profiles?.username || "").toLowerCase().includes(q);
+
+  const matchesStatus = statusFilter === "Все" || order.status === statusFilter;
+
+  return matchesSearch && matchesStatus;
+});
 
 const groupedByUser = filteredOrders.reduce((acc, order) => {
 const uname = order.profiles?.username || "Неизвестный";
@@ -346,18 +358,26 @@ if (orderId) handlePhotoUpload(e, orderId);
     </Button>
   </div>
 
-  <div className="mb-6">
-    <div className="relative">
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-      <input
-        type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Поиск по трек-номеру или описанию товара..."
-        className="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-background/50 text-foreground focus:border-gold focus:outline-none"
-      />
-    </div>
+  <div className="mb-6 flex flex-col sm:flex-row gap-3">
+  <div className="relative flex-1">
+    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+    <input
+      type="text"
+      value={searchQuery}
+      onChange={(e) => setSearchQuery(e.target.value)}
+      placeholder="Поиск по ID (BYD-XXXX), треку, описанию..."
+      className="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-background/50 text-foreground focus:border-gold focus:outline-none"
+    />
   </div>
+  <select
+    value={statusFilter}
+    onChange={(e) => setStatusFilter(e.target.value)}
+    className="rounded-xl border border-border bg-background/50 px-4 py-3 text-sm text-foreground focus:border-gold focus:outline-none cursor-pointer"
+  >
+    <option value="Все">Все статусы</option>
+    {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+  </select>
+</div>
 
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
     <div className="bg-glass border border-border rounded-2xl p-4">
