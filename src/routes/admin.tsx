@@ -132,6 +132,7 @@ const { data: { user } } = await supabase.auth.getUser();
   }));
 
   const { data: photosData } = await supabase.from("order_photos").select("*");
+  console.log("raw photosData:", photosData);
   const photosMap: Record<string, string[]> = {};
 
   if (photosData) {
