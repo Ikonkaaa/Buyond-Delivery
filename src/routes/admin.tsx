@@ -189,21 +189,30 @@ const handleDeleteReportPhoto = async (orderId: string, photoUrl: string) => {
 if (!window.confirm("Удалить это фото из отчета?")) return;
 
 try {
-  const { error: dbError } = await supabase.from("order_photos").delete().eq("order_id", orderId).eq("image_url", photoUrl);
-  if (dbError) throw dbError;
+// 1. Удаляем из базы по order_id + image_url (точное совпадение)
+const { error: dbError } = await supabase
+.from("order_photos")
+.delete()
+.eq("order_id", orderId)
+.eq("image_url", photoUrl);
 
-  const fileName = photoUrl.split('/').pop();
-  if (fileName) {
-    await supabase.storage.from('screenshots').remove([fileName]);
-  }
+if (dbError) throw dbError;
 
-  setOrderPhotos(prev => ({
-    ...prev,
-    [orderId]: (prev[orderId] || []).filter(url => url !== photoUrl)
-  }));
-  toast.success("Фотоотчет удален");
+// 2. Удаляем из Storage
+const fileName = photoUrl.split('/').pop()?.split('?')[0];
+if (fileName) {
+  await supabase.storage.from('screenshots').remove([fileName]);
+}
+
+// 3. Обновляем UI
+setOrderPhotos(prev => ({
+  ...prev,
+  [orderId]: (prev[orderId] || []).filter(url => url !== photoUrl)
+}));
+
+toast.success("Фотоотчет удален");
 } catch (err: any) {
-  toast.error("Ошибка удаления", { description: err.message });
+toast.error("Ошибка удаления", { description: err.message });
 }
 };
 
