@@ -141,6 +141,8 @@ const { data: { user } } = await supabase.auth.getUser();
         photosMap[p.order_id]!.push(String(p.image_url));
       }
     });
+    console.log("📸 photosMap:", photosMap);
+console.log("📦 orders ids:", mergedOrders.map(o => ({ id: o.id, desc: o.description })));
   }setOrderPhotos(photosMap);
   setOrders(mergedOrders);
   setLoading(false);
@@ -186,7 +188,12 @@ try {
   const { error: dbError } = await supabase.from("order_photos").insert([{ order_id: orderId, image_url: publicUrlData.publicUrl }]);
   if (dbError) throw dbError;
 
-  toast.success("Фотоотчет загружен!");
+  setOrderPhotos(prev => ({
+  ...prev,
+  [orderId]: [...(prev[orderId] || []), publicUrlData.publicUrl],
+}));
+
+toast.success("Фотоотчет загружен!");
 } catch (err: any) {
   toast.error("Ошибка загрузки фото", { description: err.message });
 } finally {
