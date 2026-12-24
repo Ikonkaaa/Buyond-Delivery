@@ -418,7 +418,7 @@ if (orderId) handlePhotoUpload(e, orderId);
                     </div>
 
                   {(orderPhotos[order.id] || []).length > 0 && (
-                    <div className="mt-4">
+                    <div className="mt-4 w-full">
                       <span className="text-[11px] font-medium text-muted-foreground block mb-2">Загруженные фотоотчеты:</span>
                       <div className="flex flex-wrap gap-2">
                         {(orderPhotos[order.id] || []).map((url, idx) => (
