@@ -217,17 +217,21 @@ toast.error("Ошибка удаления", { description: err.message });
 };
 
 const openHistory = async (orderId: string) => {
-const { data, error } = await supabase
-.from("order_statuses")
-.select("*")
-.eq("order_id", orderId)
-.order("created_at", { ascending: true });
+  console.log("🔍 openHistory вызван с orderId:", orderId);
 
-if (error) {
-  toast.error("Ошибка загрузки истории");
-  return;
-}
-setSelectedOrderHistory({ orderId, statuses: data });
+  const { data, error } = await supabase
+    .from("order_statuses")
+    .select("*")
+    .eq("order_id", orderId)
+    .order("created_at", { ascending: true });
+
+  console.log("📦 Ответ Supabase:", { data, error });
+
+  if (error) {
+    toast.error("Ошибка загрузки истории", { description: error.message });
+    return;
+  }
+  setSelectedOrderHistory({ orderId, statuses: data || [] });
 };
 
 const toggleUser = (username: string) => {
